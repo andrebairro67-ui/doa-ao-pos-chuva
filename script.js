@@ -85,19 +85,19 @@
       chaveEl.textContent = PIX_PADRAO.chave;
     }
 
-    document.querySelectorAll("[data-valor-pix]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const v = Number(btn.getAttribute("data-valor-pix"));
-        if (!Number.isFinite(v) || v <= 0) return;
-        valorSelecionado = v;
-        if (inputValor) inputValor.value = String(v);
-        setStatus(
-          resumoEl,
-          Valor selecionado: ${formatarMoeda(v)} — Titular: ${PIX_PADRAO.titular},
-          "ok"
-        );
+   document.querySelectorAll("[data-valor-pix]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const v = Number(btn.getAttribute("data-valor-pix"));
+          if (!Number.isFinite(v) || v <= 0) return;
+          valorSelecionado = v;
+          if (inputValor) inputValor.value = String(v);
+          setStatus(
+            resumoEl,
+            Valor selecionado: ${formatarMoeda(v)} - Titular: ${PIX_PADRAO.titular},
+            "ok"
+          );
+        });
       });
-    });
 
     if (btnAbrirPix && painelPix) {
       btnAbrirPix.addEventListener("click", () => {
