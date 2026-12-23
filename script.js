@@ -55,9 +55,9 @@ async function copiarChavePix() {
   }
 
   if (resultadoEl) {
-    resultadoEl.textContent = ok
-      ? Chave copiada: ${chave} (${PIX_PADRAO.titular})
-      : Não foi possível copiar automaticamente. Chave: ${chave};
+   resultadoEl.textContent = ok
+  ? Chave copiada: ${chave} (${PIX_PADRAO.titular})
+  : Não foi possível copiar automaticamente. Chave: ${chave};
   }
 }
 
