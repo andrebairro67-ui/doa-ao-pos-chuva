@@ -54,7 +54,7 @@
 
   const montarPayloadPix = (valor, chave, titular) => {
     const valorFmt = valor > 0 ? formatarMoeda(valor) : "Valor livre";
-    return PIX (${titular}) | Chave: ${chave} | Valor: ${valorFmt};
+    return `PIX (${titular}) | Chave: ${chave} | Valor: ${valorFmt}`;
   };
 
   document.addEventListener("DOMContentLoaded", () => {
