@@ -1,8 +1,6 @@
 const CHAVE_PIX_PADRAO = "09101511130";
 const TITULAR_PADRAO = "Gabriel Chamorro";
 
-const pixBox = document.getElementById("pixBox");
-
 function getPixAtivo() {
   return {
     chave: CHAVE_PIX_PADRAO,
@@ -14,77 +12,80 @@ function atualizarInfoTitular() {
   const atual = getPixAtivo();
   const el = document.getElementById("infoTitular");
   if (el) {
-    el.textContent = Recebedor atual: ${atual.titular} • Chave: ${atual.chave};
+    el.textContent = "Recebedor atual: " + atual.titular + " | Chave: " + atual.chave;
   }
 }
 
 function renderEntregas() {
   const lista = document.getElementById("listaEntregas");
   if (!lista) return;
-  const entregas = JSON.parse(localStorage.getItem("entregas_campanha") || "[]");
+
+  let entregas = [];
+  try {
+    entregas = JSON.parse(localStorage.getItem("entregas_campanha") || "[]");
+  } catch (e) {
+    entregas = [];
+  }
 
   if (!entregas.length) {
-    lista.innerHTML = <p class="muted">Nenhuma entrega registrada neste navegador ainda.</p>;
+    lista.innerHTML = '<p class="muted">Nenhuma entrega registrada neste navegador ainda.</p>';
     return;
   }
 
-  lista.innerHTML = entregas.map((item) => `
-    <figure class="foto-dramatica">
-      <img src="${item.foto}" alt="${item.legenda}" />
-      <figcaption>
-        <span class="data-badge">Data: ${item.data}</span><br />
-        ${item.legenda}
-      </figcaption>
-    </figure>
-  `).join("");
+  lista.innerHTML = entregas.map(function (item) {
+    return (
+      '<figure class="foto-dramatica">' +
+      '<img src="' + item.foto + '" alt="' + item.legenda + '" />' +
+      "<figcaption>" +
+      '<span class="data-badge">Data: ' + item.data + "</span><br />" +
+      item.legenda +
+      "</figcaption>" +
+      "</figure>"
+    );
+  }).join("");
 }
 
-async function comprimirImagem(file) {
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.src = url;
-  await img.decode();
+document.addEventListener("DOMContentLoaded", function () {
+  const pixBox = document.getElementById("pixBox");
+  const btnMostrarPix = document.getElementById("btnMostrarPix");
+  const btnGerarResumo = document.getElementById("btnGerarResumo");
+  const btnCopiarChave = document.getElementById("btnCopiarChave");
 
-  const maxW = 900;
-  const escala = Math.min(1, maxW / img.width);
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(img.width * escala);
-  canvas.height = Math.round(img.height * escala);
-  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-  URL.revokeObjectURL(url);
+  if (btnMostrarPix) {
+    btnMostrarPix.addEventListener("click", function () {
+      if (pixBox) pixBox.classList.toggle("active");
+      atualizarInfoTitular();
+    });
+  }
 
-  return canvas.toDataURL("image/jpeg", 0.72);
-}
+  if (btnGerarResumo) {
+    btnGerarResumo.addEventListener("click", function () {
+      const valor = parseFloat(document.getElementById("valorPix").value);
+      const atual = getPixAtivo();
+      const out = document.getElementById("resultadoPix");
 
-// Botão principal Pix
-document.getElementById("btnMostrarPix")?.addEventListener("click", () => {
-  pixBox?.classList.toggle("active");
+      if (!out) return;
+      if (!valor || valor <= 0) {
+        out.textContent = "Digite um valor valido (ex.: 5 ou 20).";
+        return;
+      }
+      out.textContent =
+        "Chave: " + atual.chave + " (" + atual.titular + ") - Valor: R$ " + valor.toFixed(2);
+    });
+  }
+
+  if (btnCopiarChave) {
+    btnCopiarChave.addEventListener("click", async function () {
+      const atual = getPixAtivo();
+      try {
+        await navigator.clipboard.writeText(atual.chave);
+        alert("Chave Pix copiada!");
+      } catch (e) {
+        alert("Chave Pix: " + atual.chave);
+      }
+    });
+  }
+
   atualizarInfoTitular();
+  renderEntregas();
 });
-
-// Resumo do Pix
-document.getElementById("btnGerarResumo")?.addEventListener("click", () => {
-  const valor = parseFloat(document.getElementById("valorPix").value);
-  const atual = getPixAtivo();
-  const out = document.getElementById("resultadoPix");
-
-  if (!valor || valor <= 0) {
-    out.textContent = "Digite um valor válido (ex.: 5 ou 20).";
-    return;
-  }
-  out.textContent = Chave: ${atual.chave} (${atual.titular}) — Valor: R$ ${valor.toFixed(2)};
-});
-
-// Copiar chave
-document.getElementById("btnCopiarChave")?.addEventListener("click", async () => {
-  const atual = getPixAtivo();
-  try {
-    await navigator.clipboard.writeText(atual.chave);
-    alert("Chave Pix copiada!");
-  } catch {
-    alert("Chave Pix: " + atual.chave);
-  }
-});
-
-atualizarInfoTitular();
-renderEntregas();
