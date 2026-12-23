@@ -1,254 +1,136 @@
-const API_BASE = "http://localhost:3000"; // Troque pela URL do backend quando publicar
-
-const menuDropdown = document.getElementById("menuDropdown");
-const pixBox = document.getElementById("pixBox");
-
-let estadoAtual = {
-  pix: { chave: "Carregando...", titular: "" },
-  entregas: []
+const PIX_PADRAO = {
+  chave: "EM_TESTE_NAO_DOAR",
+  titular: "Teste de layout (aguardando chave)"
 };
 
-function escaparTexto(str) {
-  return String(str || "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
+const STORAGE_ENTREGAS_KEY = "garbar_entregas_v1";
 
-function atualizarInfoTitular() {
-  document.getElementById("infoTitular").textContent =
-    "Recebedor atual: " + estadoAtual.pix.titular + " | Chave: " + estadoAtual.pix.chave;
-}
-
-function abrirModal(id) {
-  menuDropdown.classList.remove("open");
-  document.getElementById(id).classList.add("open");
-}
-
-function fecharModal(id) {
-  document.getElementById(id).classList.remove("open");
-}
-
-function renderEntregas() {
-  const lista = document.getElementById("listaEntregas");
-  const entregas = estadoAtual.entregas || [];
-
-  if (!entregas.length) {
-    lista.innerHTML = '<p class="muted">Nenhuma entrega registrada ainda.</p>';
-    return;
+const ENTREGAS_INICIAIS = [
+  {
+    foto: "imagens/casa-alagada-1.jpg",
+    data: "Registro inicial",
+    descricao: "Levantamento de áreas atingidas em Coronel Sapucaia e região."
   }
+];
 
-  lista.innerHTML = entregas.map(function (item) {
-    return (
-      '<figure class="foto-dramatica">' +
-      '<img src="' + escaparTexto(item.foto) + '" alt="' + escaparTexto(item.legenda) + '" />' +
-      "<figcaption>" +
-      '<span class="data-badge">Data: ' + escaparTexto(item.data) + "</span><br />" +
-      escaparTexto(item.legenda) +
-      "</figcaption>" +
-      "</figure>"
-    );
-  }).join("");
+function formatarMoeda(valor) {
+  return Number(valor).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL"
+  });
 }
 
-async function carregarEstado() {
+function copiarTextoFallback(texto) {
+  const area = document.createElement("textarea");
+  area.value = texto;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  let copiou = false;
   try {
-    const res = await fetch(API_BASE + "/api/estado");
-    if (!res.ok) throw new Error("Falha ao carregar estado");
-    estadoAtual = await res.json();
-    atualizarInfoTitular();
-    renderEntregas();
-  } catch (e) {
-    document.getElementById("infoTitular").textContent =
-      "Servidor offline. Ligue o backend para carregar e atualizar o Pix.";
+    copiou = document.execCommand("copy");
+  } catch {
+    copiou = false;
   }
+  document.body.removeChild(area);
+  return copiou;
 }
 
-async function chamarApiProtegida(caminho, metodo, senha, corpo) {
-  const headers = { Authorization: "Bearer " + senha };
-  const opcoes = { method: metodo, headers: headers };
+async function copiarChavePix() {
+  const resultadoEl = document.getElementById("resultadoPix");
+  const chave = PIX_PADRAO.chave;
 
-  if (corpo !== undefined) {
-    headers["Content-Type"] = "application/json";
-    opcoes.body = JSON.stringify(corpo);
-  }
-
-  const res = await fetch(API_BASE + caminho, opcoes);
-  let dados = {};
-  try { dados = await res.json(); } catch (e) {}
-
-  if (res.status === 401) {
-    throw new Error("Senha incorreta. Nenhuma alteração foi feita.");
-  }
-  if (!res.ok) {
-    throw new Error(dados.erro || "Erro ao comunicar com o servidor.");
-  }
-  return dados;
-}
-
-async function comprimirImagem(file) {
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.src = url;
-  await img.decode();
-
-  const maxW = 900;
-  const escala = Math.min(1, maxW / img.width);
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(img.width * escala);
-  canvas.height = Math.round(img.height * escala);
-  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-  URL.revokeObjectURL(url);
-
-  return canvas.toDataURL("image/jpeg", 0.72);
-}
-
-function pedirSenha(mensagem) {
-  const senha = prompt(mensagem || "Digite a senha de administrador:");
-  return senha ? senha.trim() : "";
-}
-
-const videoExplicacao = document.getElementById("videoExplicacao");
-const btnAtivarSom = document.getElementById("btnAtivarSom");
-if (videoExplicacao && btnAtivarSom) {
-  btnAtivarSom.addEventListener("click", async function () {
-    videoExplicacao.muted = false;
-    videoExplicacao.volume = 1;
-    videoExplicacao.currentTime = 0;
+  let ok = false;
+  if (navigator.clipboard && window.isSecureContext) {
     try {
-      await videoExplicacao.play();
-      btnAtivarSom.textContent = "Som ligado";
-    } catch (e) {
-      alert("Toque no play do vídeo para ativar o áudio.");
+      await navigator.clipboard.writeText(chave);
+      ok = true;
+    } catch {
+      ok = copiarTextoFallback(chave);
     }
-  });
+  } else {
+    ok = copiarTextoFallback(chave);
+  }
+
+  if (resultadoEl) {
+    resultadoEl.textContent = ok
+      ? Chave copiada: ${chave} (${PIX_PADRAO.titular})
+      : Não foi possível copiar automaticamente. Chave: ${chave};
+  }
 }
 
-document.getElementById("btnMenu").addEventListener("click", function (e) {
-  e.stopPropagation();
-  menuDropdown.classList.toggle("open");
-});
+function confirmarValorPix() {
+  const inputValor = document.getElementById("valorPix");
+  const resultadoEl = document.getElementById("resultadoPix");
+  if (!inputValor || !resultadoEl) return;
 
-document.addEventListener("click", function () {
-  menuDropdown.classList.remove("open");
-});
-
-document.getElementById("btnMostrarPix").addEventListener("click", function () {
-  pixBox.classList.toggle("active");
-  atualizarInfoTitular();
-});
-
-document.getElementById("btnGerarResumo").addEventListener("click", function () {
-  const valor = parseFloat(document.getElementById("valorPix").value);
-  const out = document.getElementById("resultadoPix");
-
-  if (!valor || valor <= 0) {
-    out.textContent = "Digite um valor valido (ex.: 5 ou 20).";
+  const valor = Number(inputValor.value);
+  if (!Number.isFinite(valor) || valor < 1) {
+    resultadoEl.textContent = "Informe um valor a partir de R$ 1,00 para confirmar.";
+    inputValor.focus();
     return;
   }
-  out.textContent =
-    "Chave: " + estadoAtual.pix.chave + " (" + estadoAtual.pix.titular + ") - Valor: R$ " + valor.toFixed(2);
-});
 
-document.getElementById("btnCopiarChave").addEventListener("click", async function () {
-  try {
-    await navigator.clipboard.writeText(estadoAtual.pix.chave);
-    alert("Chave Pix copiada!");
-  } catch (e) {
-    alert("Chave Pix: " + estadoAtual.pix.chave);
+  resultadoEl.textContent =
+    `Valor confirmado: ${formatarMoeda(valor)} • Chave Pix: ${PIX_PADRAO.chave} • ` +
+    Recebedor: ${PIX_PADRAO.titular};
+}
+
+function mostrarCaixaPix() {
+  const pixBox = document.getElementById("pixBox");
+  const infoTitular = document.getElementById("infoTitular");
+  if (pixBox) pixBox.hidden = false;
+  if (infoTitular) {
+    infoTitular.textContent = Recebedor configurado: ${PIX_PADRAO.titular} — Chave: ${PIX_PADRAO.chave};
   }
-});
+  pixBox?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
 
-document.getElementById("btnAbrirPixModal").addEventListener("click", function () {
-  document.getElementById("senhaPix").value = "";
-  document.getElementById("novaChavePix").value = "";
-  document.getElementById("novoTitular").value = estadoAtual.pix.titular || "";
-  abrirModal("pixModal");
-});
-
-document.getElementById("btnSalvarPix").addEventListener("click", async function () {
-  const senha = document.getElementById("senhaPix").value.trim();
-  const chave = document.getElementById("novaChavePix").value.trim();
-  const titular = document.getElementById("novoTitular").value.trim() || "Recebedor reserva";
-
-  if (!senha) return alert("Digite sua senha de administrador.");
-  if (!chave) return alert("Informe a nova chave Pix.");
-
+function carregarEntregas() {
   try {
-    await chamarApiProtegida("/api/pix", "POST", senha, { chave: chave, titular: titular });
-    fecharModal("pixModal");
-    await carregarEstado();
-    alert("Chave Pix atualizada com sucesso!");
-  } catch (e) {
-    alert(e.message);
+    const raw = localStorage.getItem(STORAGE_ENTREGAS_KEY);
+    if (!raw) return ENTREGAS_INICIAIS;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length ? parsed : ENTREGAS_INICIAIS;
+  } catch {
+    return ENTREGAS_INICIAIS;
   }
-});
+}
 
-document.getElementById("btnRestaurarPix").addEventListener("click", async function () {
-  menuDropdown.classList.remove("open");
-  const senha = pedirSenha("Senha para restaurar a chave Pix padrão:");
-  if (!senha) return;
+function renderizarEntregas() {
+  const container = document.getElementById("listaEntregas");
+  if (!container) return;
 
-  try {
-    await chamarApiProtegida("/api/pix/restaurar", "POST", senha);
-    await carregarEstado();
-    alert("Chave Pix padrão restaurada.");
-  } catch (e) {
-    alert(e.message);
+  const entregas = carregarEntregas();
+  container.innerHTML = "";
+
+  for (const item of entregas) {
+    const figure = document.createElement("figure");
+    figure.className = "foto-dramatica";
+
+    const img = document.createElement("img");
+    img.src = item.foto;
+    img.alt = item.descricao || "Registro de entrega";
+
+    const caption = document.createElement("figcaption");
+    caption.textContent = ${item.data ? `${item.data} — ` : ""}${item.descricao || ""};
+
+    figure.append(img, caption);
+    container.appendChild(figure);
   }
-});
+}
 
-document.getElementById("btnAbrirEntregaModal").addEventListener("click", function () {
-  document.getElementById("senhaEntrega").value = "";
-  document.getElementById("dataEntrega").value = new Date().toISOString().slice(0, 10);
-  document.getElementById("legendaEntrega").value = "";
-  document.getElementById("fotoEntrega").value = "";
-  abrirModal("entregaModal");
-});
-
-document.getElementById("btnSalvarEntrega").addEventListener("click", async function () {
-  const senha = document.getElementById("senhaEntrega").value.trim();
-  const file = document.getElementById("fotoEntrega").files[0];
-  const data = document.getElementById("dataEntrega").value;
-  const legenda = document.getElementById("legendaEntrega").value.trim() || "Entrega realizada";
-
-  if (!senha) return alert("Digite sua senha de administrador.");
-  if (!file) return alert("Escolha uma foto.");
-
-  try {
-    const foto = await comprimirImagem(file);
-    await chamarApiProtegida("/api/entregas", "POST", senha, {
-      foto: foto,
-      data: data || "Hoje",
-      legenda: legenda
-    });
-    fecharModal("entregaModal");
-    await carregarEstado();
-    alert("Entrega registrada no painel.");
-  } catch (e) {
-    alert(e.message);
+document.addEventListener("DOMContentLoaded", () => {
+  const infoTitular = document.getElementById("infoTitular");
+  if (infoTitular) {
+    infoTitular.textContent = Recebedor configurado: ${PIX_PADRAO.titular} — Chave: ${PIX_PADRAO.chave};
   }
+
+  document.getElementById("btnMostrarPix")?.addEventListener("click", mostrarCaixaPix);
+  document.getElementById("btnGerarResumo")?.addEventListener("click", confirmarValorPix);
+  document.getElementById("btnCopiarChave")?.addEventListener("click", copiarChavePix);
+
+  renderizarEntregas();
 });
-
-document.getElementById("btnLimparEntregas").addEventListener("click", async function () {
-  menuDropdown.classList.remove("open");
-  const senha = pedirSenha("Senha para limpar todas as entregas:");
-  if (!senha) return;
-
-  try {
-    await chamarApiProtegida("/api/entregas", "DELETE", senha);
-    await carregarEstado();
-    alert("Entregas removidas.");
-  } catch (e) {
-    alert(e.message);
-  }
-});
-
-document.querySelectorAll(".fechar-modal").forEach(function (btn) {
-  btn.addEventListener("click", function () {
-    fecharModal(btn.dataset.modal);
-  });
-});
-
-carregarEstado();
