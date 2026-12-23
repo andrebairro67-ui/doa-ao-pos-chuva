@@ -22,7 +22,7 @@
 
   const montarPayloadPix = (valor, chave, titular) => {
     const valorFmt = valor > 0 ? formatarMoeda(valor) : "Valor Livre";
-    return PIX (${titular}) | Chave: ${chave} | Valor: ${valorFmt};
+   return "PIX (" + titular + ") | Chave: " + chave + " | Valor: " + valorFmt;
   };
 
   const copiarTextoFallback = (texto) => {
