@@ -15,6 +15,16 @@
         <span class="selo">Apoio Comunitário</span>
         <h1>População de Coronel Sapucaia, Capitán Bado e região</h1>
       </div>
+
+      <div class="menu-wrap">
+        <button id="btnMenu" class="dots-btn" aria-label="Mais opções">⋮</button>
+        <div id="menuDropdown" class="dropdown">
+          <button id="btnAbrirPixModal">Trocar chave Pix (reserva)</button>
+          <button id="btnRestaurarPix">Restaurar chave Pix padrão</button>
+          <button id="btnAbrirEntregaModal">Registrar foto de entrega + data</button>
+          <button id="btnLimparEntregas">Limpar entregas salvas</button>
+        </div>
+      </div>
     </header>
 
     <p class="mensagem-principal">
@@ -23,29 +33,41 @@
       quem ficou na beira da estrada, e eles precisam de comida e material para reerguer o abrigo.
     </p>
 
-    <section aria-label="Fotos da situação">
+    <section aria-label="Fotos e vídeo da situação">
       <h2>O que ficou para trás</h2>
       <div class="galeria">
         <figure class="foto-dramatica">
           <img src="imagens/casa-alagada-1.jpg" alt="Moradia atingida pela enchente" />
           <figcaption>Casas marcadas pela água e pela lama.</figcaption>
         </figure>
+
+        <figure class="foto-dramatica">
+          <video id="videoExplicacao" autoplay muted loop playsinline controls preload="metadata" poster="imagens/capa-video.jpg">
+            <source src="videos/explicacao.mp4" type="video/mp4" />
+            Seu navegador não suporta reprodução de vídeo.
+          </video>
+          <figcaption>
+            Explicação da equipe e famílias afetadas.
+            <button type="button" id="btnAtivarSom" class="btn-som">Ativar som e reiniciar</button>
+          </figcaption>
+        </figure>
+
         <figure class="foto-dramatica">
           <img src="imagens/familia-1.jpg" alt="Famílias afetadas após a chuva" />
           <figcaption>Famílias aguardando mantimentos básicos.</figcaption>
-        </figure>
-        <figure class="foto-dramatica">
-          <img src="imagens/acampamento-1.jpg" alt="Área de acampamento prejudicada" />
-          <figcaption>Prejuízos na região dos sem-terra.</figcaption>
         </figure>
       </div>
     </section>
 
     <section class="actions">
-      <button id="btnMostrarPix" type="button" class="btn-pix">Fazer doação Pix</button>
+      <div class="chamada-pix">
+        <span class="seta-pix" aria-hidden="true">↓</span>
+        <span>Faça a sua doação aqui</span>
+      </div>
+      <button id="btnMostrarPix" class="btn-pix">Fazer doação Pix</button>
     </section>
 
-    <section id="pixBox" class="box" hidden>
+    <section id="pixBox" class="box">
       <h3>Doação via Pix</h3>
       <p class="agradecimento-pix">
         Somos muito gratos pela sua doação — qualquer valor vai ajudar muito.
@@ -55,8 +77,8 @@
       <label for="valorPix">Digite o valor da sua doação (R$):</label>
       <input id="valorPix" type="number" min="1" step="0.01" placeholder="Ex.: 10.00" />
       <div class="row">
-        <button id="btnGerarResumo" type="button" class="btn-pix">Confirmar valor e ver chave</button>
-        <button id="btnCopiarChave" type="button" class="btn-info">Copiar chave Pix</button>
+        <button id="btnGerarResumo" class="btn-pix">Confirmar valor e ver chave</button>
+        <button id="btnCopiarChave" class="btn-info">Copiar chave Pix</button>
       </div>
       <p id="resultadoPix" class="destaque"></p>
       <small class="muted">
@@ -74,6 +96,40 @@
     </footer>
   </main>
 
-  <script src="script.js" defer></script>
+  <div id="pixModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Trocar chave Pix</h3>
+      <label for="senhaPix">Senha de administrador:</label>
+      <input id="senhaPix" type="password" placeholder="Digite sua senha" autocomplete="current-password" />
+      <label for="novaChavePix">Nova chave Pix:</label>
+      <input id="novaChavePix" type="text" placeholder="CPF, e-mail, telefone ou aleatória" />
+      <label for="novoTitular">Nome do recebedor:</label>
+      <input id="novoTitular" type="text" placeholder="Ex.: Maria Silva" />
+      <div class="row">
+        <button id="btnSalvarPix" class="btn-pix">Salvar</button>
+        <button class="btn-info fechar-modal" data-modal="pixModal">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="entregaModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Registrar entrega realizada</h3>
+      <label for="senhaEntrega">Senha de administrador:</label>
+      <input id="senhaEntrega" type="password" placeholder="Digite sua senha" autocomplete="current-password" />
+      <label for="fotoEntrega">Foto da entrega:</label>
+      <input id="fotoEntrega" type="file" accept="image/*" />
+      <label for="dataEntrega">Data da entrega:</label>
+      <input id="dataEntrega" type="date" />
+      <label for="legendaEntrega">Descrição curta:</label>
+      <input id="legendaEntrega" type="text" placeholder="Ex.: 15 cestas básicas entregues" />
+      <div class="row">
+        <button id="btnSalvarEntrega" class="btn-pix">Publicar no painel</button>
+        <button class="btn-info fechar-modal" data-modal="entregaModal">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
 </body>
 </html>
